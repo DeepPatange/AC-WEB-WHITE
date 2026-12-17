@@ -153,10 +153,10 @@ export const appMeta = {
   ],
   roles: ["Customers", "Brokers", "Suppliers", "Sales teams"],
   screens: [
-    { src: "/app/screen-1.webp", label: "Transactions: orders, bids & enquiries" },
-    { src: "/app/screen-2.webp", label: "Live market data & price charts" },
-    { src: "/app/screen-3.webp", label: "Industry news & intelligence" },
-    { src: "/app/screen-4.webp", label: "Trading tools & calculators" },
+    { src: "/app/screen-transactions.webp", label: "Transactions: orders, bids & enquiries" },
+    { src: "/app/screen-market.webp", label: "Live market data & price charts" },
+    { src: "/app/screen-news.webp", label: "Industry news & intelligence" },
+    { src: "/app/screen-tools.webp", label: "Trading tools & calculators" },
   ],
 } as const;
 
@@ -226,12 +226,14 @@ export interface Stat {
 }
 
 /**
- * ICIS recognition — CLIENT-APPROVED SLOT. Renders on /about-us only when
- * non-null. Fill with the latest verified ICIS ranking/recognition exactly as
- * approved by the client, including the edition year and source, e.g.
- *   { title: "ICIS Top 100 Chemical Distributors", detail: "Ranked #__ ...",
- *     year: "2026", source: "ICIS Chemical Business, June 2026", url: "" }
- * Never fill this with an unverified ranking.
+ * ICIS recognition — CLIENT-APPROVED SLOT. Renders on the home page and
+ * /about-us only when non-null. Filled from the report page the client
+ * supplied (ICIS Chemical Business, 12-18 June 2026), copied exactly. Never
+ * fill this with an unverified ranking.
+ *
+ * The report page also prints "2025 sales: $215M". That is left off the site
+ * on purpose: it doesn't match the $153M (FY 2025-26) used everywhere else,
+ * so it needs the client's word on which figure to show before it appears.
  */
 export const icisRecognition: {
   title: string;
@@ -239,7 +241,88 @@ export const icisRecognition: {
   year: string;
   source: string;
   url?: string;
-} | null = null;
+  /** Worldwide rank, as printed in the report. */
+  rank: number;
+  /** Regional ranks, in the report's order. `label` is where the rank sits
+   *  on the world map (% of the map box), always in open ocean beside its
+   *  region: x is the label's left edge, or its right edge when align is
+   *  "right". `layer` is the region's own red map layer (same viewBox as
+   *  `world.base`); `anchor` is where the hover route from Mumbai lands,
+   *  inside the region (% of the map box). */
+  regions: {
+    name: string;
+    rank: number;
+    label: { x: number; y: number; align?: "right" };
+    layer: string;
+    anchor: { x: number; y: number };
+  }[];
+  /** The world map, built in layers so each ranked region can react on its
+   *  own: `base` holds every other country in light grey, and each region's
+   *  `layer` holds that region in red. All are Natural Earth 1:50m countries
+   *  (public domain, via the world-atlas package), Natural Earth projection,
+   *  Antarctica dropped, borders cut as gaps, viewBox 1000 x 444. `aspect` is
+   *  the viewBox width / height; `hq` is Mumbai (72.88 E, 19.08 N) through
+   *  the same projection; `worldwide` is where the worldwide rank sits (South
+   *  Pacific). All positions are % of the map box: if the SVGs are
+   *  regenerated, check every one of them again. */
+  world: {
+    base: string;
+    aspect: number;
+    hq: { x: number; y: number };
+    worldwide: { x: number; y: number };
+  };
+  /** The report page as a PDF, in public/recognition/. */
+  pdf: string;
+  /** The ICIS Chemical Business masthead, cropped from the report page in its
+   *  original colours (the client asked for the logo colours to stay as-is). */
+  masthead: { src: string; width: number; height: number; alt: string };
+} | null = {
+  title: "ICIS Top Chemical Distributors 2026",
+  detail:
+    "Ranked #107 worldwide in the ICIS Top Chemical Distributors Report 2026, and #29 in Asia-Pacific, #61 in the Middle East & Africa and #118 in North America.",
+  year: "2026",
+  source: "ICIS Chemical Business, 12-18 June 2026, in association with Fecc",
+  url: "/recognition/icis-top-chemical-distributors-2026.pdf",
+  rank: 107,
+  regions: [
+    // Anchors: Asia-Pacific 112 E 32 N (east China), Middle East & Africa
+    // 22 E 2 N (central Africa), North America 98 W 39 N (central US).
+    {
+      name: "Asia-Pacific",
+      rank: 29,
+      label: { x: 68, y: 66 }, // Indian Ocean, west of Australia
+      layer: "/recognition/map-region-asia-pacific.svg",
+      anchor: { x: 80, y: 33.9 },
+    },
+    {
+      name: "Middle East & Africa",
+      rank: 61,
+      label: { x: 42, y: 62 }, // South Atlantic, west of Africa
+      layer: "/recognition/map-region-middle-east-africa.svg",
+      anchor: { x: 56.2, y: 56 },
+    },
+    {
+      name: "North America",
+      rank: 118,
+      label: { x: 16, y: 22, align: "right" }, // North Pacific
+      layer: "/recognition/map-region-north-america.svg",
+      anchor: { x: 24.5, y: 28.8 },
+    },
+  ],
+  world: {
+    base: "/recognition/map-world-base.svg",
+    aspect: 1000 / 444,
+    hq: { x: 70.1, y: 43.4 },
+    worldwide: { x: 4.5, y: 74 },
+  },
+  pdf: "/recognition/icis-top-chemical-distributors-2026.pdf",
+  masthead: {
+    src: "/recognition/icis-chemical-business-masthead.png",
+    width: 1500,
+    height: 275,
+    alt: "ICIS Chemical Business, 12-18 June 2026",
+  },
+};
 
 /**
  * Partners — CLIENT-INPUT SLOT. Logos and details to be supplied by the
